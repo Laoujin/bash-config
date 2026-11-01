@@ -174,7 +174,7 @@ echo "== cd aliases =="
 h=$(mkhome)
 
 for a in code projects itenium ideas goca home pirateflix courses scout atlas adw \
-         bliki userscripts sangu obsidian confac eli forge ttc perch; do
+         bliki userscripts sangu obsidian confac eli forge ttc truffle perch; do
   assert_contains "alias $a" "cd " "$(in_shell "$h" "alias $a" 2>&1)"
 done
 
