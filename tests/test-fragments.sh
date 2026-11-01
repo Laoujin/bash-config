@@ -116,6 +116,12 @@ assert_eq "prepend_path survives" "function"           "$(in_shell "$h" 'printf 
 out=$(bash -c ". '$REPO/.bashrc.d/50-host-synology.sh'; printf %s \"\$PATH\"" 2>&1)
 case "$out" in *"/opt/bin"*) no "synology guard" "leaked /opt/bin";; *) ok "synology guard";; esac
 
+if grep -qi microsoft /proc/version 2>/dev/null; then
+  assert_eq "ii opens explorer" "function" "$(in_shell "$h" 'printf %s "$(type -t ii)"')"
+else
+  skip "ii opens explorer" "not WSL"
+fi
+
 rm -rf "$h"
 
 echo
