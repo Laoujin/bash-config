@@ -34,4 +34,19 @@ alias truffle='cd "$HOME/code/projects/truffle"'
 alias perch='cd /mnt/c/tools/Perch/perch-config'
 
 # The `code` alias above shadows the VS Code CLI. `command` bypasses aliases.
-cde() { command code "${@:-.}"; }
+# Resolve symlinks and pass Windows (/mnt/*) paths as native Windows paths, so
+# VS Code opens them locally instead of over WSL remote (e.g. ~/code -> C:\...).
+cde() {
+  local -a args
+  local p real
+  for p in "${@:-.}"; do
+    if [[ $p == -* ]]; then args+=("$p"); continue; fi
+    real=$(realpath -- "$p" 2>/dev/null) || real=$p
+    if [[ $real == /mnt/[a-z]/* ]]; then
+      args+=("$(wslpath -w -- "$real")")
+    else
+      args+=("$p")
+    fi
+  done
+  command code "${args[@]}"
+}
