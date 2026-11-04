@@ -28,7 +28,7 @@ alias eli='cd "$HOME/code/projects/stockoma/stockoma"'
 alias forge='cd "$HOME/projects/Itenium.Forge.Core"'
 alias forge2='cd "$HOME/code/projects/Itenium.Forge"'
 alias ttc='cd "$HOME/code/projects/ttc/ttc-aalst"'
-alias truffle='cd "$HOME/code/projects/truffle"'
+alias truffle='cd "$HOME/code/projects/truffle/truffle"'
 
 # Windows-side; needs a new path once this repo lives on Linux.
 alias perch='cd /mnt/c/tools/Perch/perch-config'
