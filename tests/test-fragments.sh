@@ -201,6 +201,113 @@ fi
 rm -rf "$h"
 
 echo
+echo "== tab =="
+
+h=$(mkhome)
+tgt='code/projects/truffle/truffle'
+# A fake claude on PATH so bare tab and the claude role don't launch the real one.
+mkdir -p "$h/.local/bin"
+printf '#!/usr/bin/env bash\nprintf "CLAUDE[%%s]" "$*"\n' > "$h/.local/bin/claude"
+chmod +x "$h/.local/bin/claude"
+
+assert_eq "tab is a function" "function" "$(in_shell "$h" 'printf %s "$(type -t tab)"')"
+
+# Unknown alias fails loudly, before any launch.
+out=$(in_shell "$h" 'tab __nope__ 2>&1; echo "rc=$?"')
+assert_contains "tab rejects unknown alias" "unknown alias '__nope__'" "$out"
+assert_contains "tab unknown returns 1"     "rc=1"                     "$out"
+
+# _tab_resolve echoes the alias dir without moving the caller.
+out=$(in_shell "$h" "cd \"\$HOME\"; mkdir -p \"\$HOME/$tgt\"; d=\$(_tab_resolve truffle); printf 'd=%s pwd=%s' \"\$d\" \"\$PWD\"")
+assert_contains "_tab_resolve finds the dir"     "d=$h/$tgt" "$out"
+assert_contains "_tab_resolve leaves the caller" "pwd=$h"    "$out"
+
+# Auto colour: a stable hex hashed from the name.
+color=$(in_shell "$h" 'printf %s "$(_tab_color truffle)"')
+assert_contains "auto colour is a hex" "#" "$color"
+assert_eq "auto colour is stable" "$color" "$(in_shell "$h" 'printf %s "$(_tab_color truffle)"')"
+
+# _tab_nearest maps a hex to the nearest named Claude colour by hue.
+assert_eq "nearest: orange" "orange" "$(in_shell "$h" '_tab_nearest "#e07b1a"')"
+assert_eq "nearest: green"  "green"  "$(in_shell "$h" '_tab_nearest "#2e8b57"')"
+assert_eq "nearest: cyan"   "cyan"   "$(in_shell "$h" '_tab_nearest "#2bb8c4"')"
+assert_eq "nearest: blue"   "blue"   "$(in_shell "$h" '_tab_nearest "#2f6fd0"')"
+assert_eq "nearest: yellow" "yellow" "$(in_shell "$h" '_tab_nearest "#c6b813"')"
+
+# _tab_agent writes a thin colour-only agent carrying the named colour.
+out=$(in_shell "$h" '_tab_agent orange; cat "$HOME/.claude/agents/tab-orange.md"')
+assert_contains "agent names the colour" "name: tab-orange" "$out"
+assert_contains "agent sets color:"      "color: orange"    "$out"
+
+# Bare tab: cd + paint + title + colour-agent claude, all in the current shell.
+# Clear truffle's configured colour so this exercises the auto-colour path.
+out=$(in_shell "$h" "mkdir -p \"\$HOME/$tgt\"; unset 'TAB_COLORS[truffle]'; tab truffle; printf ' pwd=%s' \"\$PWD\"")
+assert_contains "bare tab cds"             "pwd=$h/$tgt"        "$out"
+assert_contains "bare tab paints"          "264;$color"         "$out"
+assert_contains "bare tab titles"          "]0;Truffle"         "$out"
+assert_contains "bare tab launches claude" "CLAUDE[--agent tab-" "$out"
+assert_contains "bare tab names the session" "-n Truffle"       "$out"
+
+# TAB_COLORS overrides the hash (seen on the tab paint).
+out=$(in_shell "$h" "mkdir -p \"\$HOME/$tgt\"; TAB_COLORS[truffle]='#123456'; tab truffle")
+assert_contains "TAB_COLORS overrides" "264;#123456" "$out"
+
+# _tab_win: t<K> reuses this window (0), n<K> opens a fresh named one.
+assert_eq       "t targets this window" "0"   "$(in_shell "$h" '_tab_win t2')"
+assert_contains "n makes a new window"  "tab" "$(in_shell "$h" '_tab_win n4')"
+
+# _tab_steps: one wt invocation per `;;`; claude in all but one shell; the tab
+# colour hex rides --tabColor; the Claude colour name goes to each pane.
+s=$(in_shell "$h" '_tab_steps t2 truffle /d "#123456" blue 0')
+assert_eq "t2 single invocation" "1" "$(printf '%s\n' "$s" | grep -cx ';;')"
+assert_contains "t2 names the launcher" "tab-pane" "$s"
+assert_contains "t2 tab colour hex"     "#123456"  "$s"
+assert_contains "t2 titles pane L" "Truffle (L)" "$s"
+assert_contains "t2 titles pane R" "Truffle (R)" "$s"
+assert_eq "t2 one split"  "1" "$(printf '%s\n' "$s" | grep -cx 'split-pane')"
+assert_eq "t2 one claude" "1" "$(printf '%s\n' "$s" | grep -cx 'claude')"
+assert_eq "t2 one shell"  "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
+assert_eq "t2 Claude colour on each pane" "2" "$(printf '%s\n' "$s" | grep -cx 'blue')"
+
+s=$(in_shell "$h" '_tab_steps n3 truffle /d "#123456" blue win9')
+assert_eq "n3 single invocation" "1" "$(printf '%s\n' "$s" | grep -cx ';;')"
+assert_eq "n3 two splits"  "2" "$(printf '%s\n' "$s" | grep -cx 'split-pane')"
+assert_eq "n3 two claudes" "2" "$(printf '%s\n' "$s" | grep -cx 'claude')"
+assert_eq "n3 one shell"   "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
+
+# n4 is three invocations: build 3 panes, then refocus + split the 4th on its own.
+s=$(in_shell "$h" '_tab_steps n4 truffle /d "#123456" blue win9')
+assert_eq "n4 three invocations" "3" "$(printf '%s\n' "$s" | grep -cx ';;')"
+assert_contains "n4 refocuses in its own step" "move-focus" "$s"
+assert_eq "n4 three claudes" "3" "$(printf '%s\n' "$s" | grep -cx 'claude')"
+assert_eq "n4 one shell"     "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
+assert_eq "n4 every step targets the window" "3" "$(printf '%s\n' "$s" | grep -cx 'win9')"
+assert_contains "n4 titles TL" "Truffle (TL)" "$s"
+assert_contains "n4 titles BL" "Truffle (BL)" "$s"
+
+# tab-pane script: ensures the colour agent, runs claude --agent named "Truffle".
+# (The pane title is set by wt --title, not here.)
+out=$(HOME="$h" bash "$REPO/tab-pane" truffle TL claude orange </dev/null 2>&1)
+assert_contains "pane runs claude as agent" "CLAUDE[--agent tab-orange" "$out"
+assert_contains "pane names the session"    "-n Truffle"               "$out"
+assert_contains "pane creates the colour agent" "color: orange" \
+  "$(cat "$h/.claude/agents/tab-orange.md")"
+out=$(HOME="$h" bash "$REPO/tab-pane" truffle BL shell orange </dev/null 2>&1)
+case "$out" in *CLAUDE*) no "shell pane runs no claude" "launched claude";; *) ok "shell pane runs no claude";; esac
+
+# Completion: modes+apps at word 1, apps at word 2 after a mode, nothing after an app.
+out=$(in_shell "$h" 'COMP_WORDS=(tab tr); COMP_CWORD=1; _tab_complete; printf "%s\n" "${COMPREPLY[@]}"')
+assert_contains "complete apps at word 1" "truffle" "$out"
+out=$(in_shell "$h" 'COMP_WORDS=(tab n); COMP_CWORD=1; _tab_complete; printf "%s\n" "${COMPREPLY[@]}"')
+assert_contains "complete modes at word 1" "n4" "$out"
+out=$(in_shell "$h" 'COMP_WORDS=(tab n4 tr); COMP_CWORD=2; _tab_complete; printf "%s\n" "${COMPREPLY[@]}"')
+assert_contains "complete apps at word 2 after a mode" "truffle" "$out"
+out=$(in_shell "$h" 'COMP_WORDS=(tab truffle x); COMP_CWORD=2; _tab_complete; printf "[%s]" "${COMPREPLY[@]}"')
+assert_eq "no completion at word 2 after an app" "[]" "$out"
+
+rm -rf "$h"
+
+echo
 echo "== git =="
 
 h=$(mkhome)

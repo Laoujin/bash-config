@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Runs inside one Windows Terminal pane that `tab n<K>/t<K>` opens: for the claude
+# role launch claude as the app's colour agent, then drop to an interactive shell.
+# The pane's title is set by wt's own --title (per pane); the agent only tints.
+#
+# Invoked as: bash tab-pane <app> <pos> <role> <claude-colour>
+#   <pos>          position tag (unused here; the title is set via wt --title)
+#   <role>         claude | shell
+#   <claude-colour> a named Claude colour (orange, blue, ...)
+# Args are space-free on purpose: wt.exe re-splits its commandline on spaces.
+app=$1 pos=$2 role=$3 cc=$4
+
+if [ "$role" = claude ]; then
+  # Claude colours a session only through an agent's `color:`. Ensure a thin
+  # colour-only agent, then run as it -- it tints the window, nothing else.
+  agent="$HOME/.claude/agents/tab-$cc.md"
+  [ -f "$agent" ] || {
+    mkdir -p "$HOME/.claude/agents"
+    printf -- '---\nname: tab-%s\ndescription: tab window colour (%s).\ncolor: %s\n---\nRun as an ordinary Claude Code session; this agent only tints the window.\n' \
+      "$cc" "$cc" "$cc" > "$agent"
+  }
+  # claude lives in ~/.local/bin, which this non-interactive shell hasn't put on
+  # PATH yet. DISABLE_TERMINAL_TITLE keeps claude from clearing wt's pane title.
+  PATH="$HOME/.local/bin:$PATH" \
+  CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 \
+    claude --agent "tab-$cc" -n "${app^}"
+fi
+
+exec bash -i
