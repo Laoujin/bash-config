@@ -81,16 +81,13 @@ _tab_resolve() {
   ( eval "$body" >/dev/null 2>&1 && pwd )
 }
 
-# The window to target: 0 (this window) for t<K>, a fresh named window for n<K>.
-_tab_win() { [ "${1:0:1}" = t ] && printf 0 || printf 'tab%s-%s' "$$" "${RANDOM}"; }
-
-# Emit the wt.exe invocations for an n<K>/t<K> split: tokens one per line, each
-# invocation terminated by a line `;;`. Tokens are space-free -- wt re-splits its
-# commandline on spaces -- and `;` alone is wt's own subcommand separator.
-# The 2x2 is three invocations: build three panes, then refocus and split the
-# fourth separately, because move-focus is ignored inside a startup command.
-_tab_steps() {
-  local mode=$1 app=$2 dir=$3 color=$4 cc=$5 win=$6
+# Emit the wt.exe arguments for one n<K>/t<K> split as a single command, one
+# token per line. Tokens are space-free except the per-pane --title value, which
+# wt accepts quoted; `;` alone is wt's subcommand separator. The 2x2 refocuses
+# the first pane with `focus-pane -t 0` (reliable mid-command, unlike move-focus)
+# and splits it. t<K> targets this window with `-w 0`; n<K> opens a new one.
+_tab_build() {
+  local mode=$1 app=$2 dir=$3 color=$4 cc=$5
   local k=${mode#?}; [ "$mode" = n ] && k=1; [ -z "$k" ] && k=1
   local -a pos role
   case $k in
@@ -99,23 +96,15 @@ _tab_steps() {
     3) pos=(L TR BR);     role=(claude claude shell) ;;
     4) pos=(TL TR BR BL); role=(claude claude claude shell) ;;
   esac
-  # Per-pane wt title "App (pos)" (wt shows the focused pane's --title; this
-  # survives Claude, unlike a shell OSC title). "-" means no position suffix.
   _title() { local d="${app^}"; [ "${pos[$1]}" != - ] && d="$d (${pos[$1]})"; printf '%s' "$d"; }
-  # A pane's commandline: run tab-pane with the Claude colour NAME (not the hex,
-  # which wt would drop as a comment token).
   _p() { printf 'wsl.exe\n-d\nUbuntu\n--cd\n%s\n--\nbash\n%s\n%s\n%s\n%s\n%s\n' \
            "$dir" "$_TAB_PANE" "$app" "${pos[$1]}" "${role[$1]}" "$cc"; }
 
-  printf -- '-w\n%s\nnew-tab\n-p\nUbuntu\n--tabColor\n%s\n--title\n%s\n' "$win" "$color" "$(_title 0)"; _p 0
-  [ "$k" -ge 2 ] && { printf ';\nsplit-pane\n-V\n-p\nUbuntu\n--tabColor\n%s\n--title\n%s\n' "$color" "$(_title 1)"; _p 1; }
-  [ "$k" -ge 3 ] && { printf ';\nsplit-pane\n-H\n-p\nUbuntu\n--tabColor\n%s\n--title\n%s\n' "$color" "$(_title 2)"; _p 2; }
-  printf ';;\n'
-
-  if [ "$k" -eq 4 ]; then
-    printf -- '-w\n%s\nmove-focus\nleft\n;;\n' "$win"
-    printf -- '-w\n%s\nsplit-pane\n-H\n-p\nUbuntu\n--tabColor\n%s\n--title\n%s\n' "$win" "$color" "$(_title 3)"; _p 3; printf ';;\n'
-  fi
+  [ "${mode:0:1}" = t ] && printf -- '-w\n0\n'
+  printf -- 'new-tab\n-p\nUbuntu\n--tabColor\n%s\n--title\n%s\n' "$color" "$(_title 0)"; _p 0
+  [ "$k" -ge 2 ] && { printf ';\nsplit-pane\n-V\n-p\nUbuntu\n--title\n%s\n' "$(_title 1)"; _p 1; }
+  [ "$k" -ge 3 ] && { printf ';\nsplit-pane\n-H\n-p\nUbuntu\n--title\n%s\n' "$(_title 2)"; _p 2; }
+  [ "$k" -eq 4 ] && { printf ';\nfocus-pane\n-t\n0\n;\nsplit-pane\n-H\n-p\nUbuntu\n--title\n%s\n' "$(_title 3)"; _p 3; }
 }
 
 tab() {
@@ -140,22 +129,12 @@ tab() {
     return
   fi
 
-  # Run each wt invocation in turn, pausing between so the layout is realised
-  # before the next one refocuses it.
-  local cc win started tok
-  cc=$(_tab_nearest "$color"); win=$(_tab_win "$mode")
-  # Create the colour agent once up front: panes launch together and would
+  # Create the colour agent once up front: the panes launch together and would
   # otherwise race to write it, leaving some Claudes uncoloured.
-  _tab_agent "$cc"
-  local -a step=()
-  while IFS= read -r tok; do
-    if [ "$tok" = ';;' ]; then
-      [ -n "$started" ] && sleep 0.4
-      wt.exe "${step[@]}"; started=1; step=()
-    else
-      step+=("$tok")
-    fi
-  done < <(_tab_steps "$mode" "$app" "$dir" "$color" "$cc" "$win")
+  local cc; cc=$(_tab_nearest "$color"); _tab_agent "$cc"
+  local -a argv
+  mapfile -t argv < <(_tab_build "$mode" "$app" "$dir" "$color" "$cc")
+  wt.exe "${argv[@]}"
 }
 
 _tab_complete() {

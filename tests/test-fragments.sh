@@ -252,14 +252,10 @@ assert_contains "bare tab names the session" "-n Truffle"       "$out"
 out=$(in_shell "$h" "mkdir -p \"\$HOME/$tgt\"; TAB_COLORS[truffle]='#123456'; tab truffle")
 assert_contains "TAB_COLORS overrides" "264;#123456" "$out"
 
-# _tab_win: t<K> reuses this window (0), n<K> opens a fresh named one.
-assert_eq       "t targets this window" "0"   "$(in_shell "$h" '_tab_win t2')"
-assert_contains "n makes a new window"  "tab" "$(in_shell "$h" '_tab_win n4')"
-
-# _tab_steps: one wt invocation per `;;`; claude in all but one shell; the tab
-# colour hex rides --tabColor; the Claude colour name goes to each pane.
-s=$(in_shell "$h" '_tab_steps t2 truffle /d "#123456" blue 0')
-assert_eq "t2 single invocation" "1" "$(printf '%s\n' "$s" | grep -cx ';;')"
+# _tab_build: one wt command. t<K> targets this window (-w 0), n<K> opens a new
+# one; claude in all but one shell; per-pane --title; the Claude colour on each.
+s=$(in_shell "$h" '_tab_build t2 truffle /d "#123456" blue')
+assert_eq "t2 targets this window" "1" "$(printf '%s\n' "$s" | grep -cx -- '-w')"
 assert_contains "t2 names the launcher" "tab-pane" "$s"
 assert_contains "t2 tab colour hex"     "#123456"  "$s"
 assert_contains "t2 titles pane L" "Truffle (L)" "$s"
@@ -269,19 +265,20 @@ assert_eq "t2 one claude" "1" "$(printf '%s\n' "$s" | grep -cx 'claude')"
 assert_eq "t2 one shell"  "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
 assert_eq "t2 Claude colour on each pane" "2" "$(printf '%s\n' "$s" | grep -cx 'blue')"
 
-s=$(in_shell "$h" '_tab_steps n3 truffle /d "#123456" blue win9')
-assert_eq "n3 single invocation" "1" "$(printf '%s\n' "$s" | grep -cx ';;')"
+s=$(in_shell "$h" '_tab_build n2 truffle /d "#123456" blue')
+assert_eq "n2 opens a new window" "0" "$(printf '%s\n' "$s" | grep -cx -- '-w')"
+
+s=$(in_shell "$h" '_tab_build n3 truffle /d "#123456" blue')
 assert_eq "n3 two splits"  "2" "$(printf '%s\n' "$s" | grep -cx 'split-pane')"
 assert_eq "n3 two claudes" "2" "$(printf '%s\n' "$s" | grep -cx 'claude')"
 assert_eq "n3 one shell"   "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
 
-# n4 is three invocations: build 3 panes, then refocus + split the 4th on its own.
-s=$(in_shell "$h" '_tab_steps n4 truffle /d "#123456" blue win9')
-assert_eq "n4 three invocations" "3" "$(printf '%s\n' "$s" | grep -cx ';;')"
-assert_contains "n4 refocuses in its own step" "move-focus" "$s"
+# n4: build 3 panes, then focus-pane -t 0 and split the fourth -> 2x2.
+s=$(in_shell "$h" '_tab_build n4 truffle /d "#123456" blue')
+assert_eq "n4 three splits"  "3" "$(printf '%s\n' "$s" | grep -cx 'split-pane')"
+assert_contains "n4 refocuses pane 0" "focus-pane" "$s"
 assert_eq "n4 three claudes" "3" "$(printf '%s\n' "$s" | grep -cx 'claude')"
 assert_eq "n4 one shell"     "1" "$(printf '%s\n' "$s" | grep -cx 'shell')"
-assert_eq "n4 every step targets the window" "3" "$(printf '%s\n' "$s" | grep -cx 'win9')"
 assert_contains "n4 titles TL" "Truffle (TL)" "$s"
 assert_contains "n4 titles BL" "Truffle (BL)" "$s"
 
