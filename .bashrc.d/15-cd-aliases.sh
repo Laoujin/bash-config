@@ -16,7 +16,7 @@ alias template='cd "$HOME/projects/Itenium.Template"'
 alias ui='cd "$HOME/projects/itenium-ui"'
 alias yoink='cd "$HOME/projects/Yoink"'
 alias hens='cd "$HOME/code/itenium-projects/Hens"'
-alias security='cd "$HOME/code/security-bootcamp/bootcamp-security"'
+alias security='cd "$HOME/projects/Bootcamp-Security"'
 
 alias bliki='cd "$HOME/code/bliki/blog-posts-new"'
 alias userscripts='cd "$HOME/code/_personal/windows/UserScriptCollection"'
