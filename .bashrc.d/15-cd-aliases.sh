@@ -38,15 +38,24 @@ alias perch='cd /mnt/c/tools/Perch/perch-config'
 # VS Code opens them locally instead of over WSL remote (e.g. ~/code -> C:\...).
 cde() {
   local -a args
-  local p real
+  local p real win=
   for p in "${@:-.}"; do
     if [[ $p == -* ]]; then args+=("$p"); continue; fi
     real=$(realpath -- "$p" 2>/dev/null) || real=$p
     if [[ $real == /mnt/[a-z]/* ]]; then
       args+=("$(wslpath -w -- "$real")")
+      win=1
     else
       args+=("$p")
     fi
   done
-  command code "${args[@]}"
+  # VS Code's WSL-side launcher routes everything through the Remote-WSL
+  # extension, so a Windows path still opens over \\wsl$. Going through
+  # cmd.exe runs the launcher as a native Windows process, opening /mnt/*
+  # folders in a local window. WSL-home paths keep the Remote-WSL launch.
+  if [[ -n $win ]]; then
+    cmd.exe /c code "${args[@]}"
+  else
+    command code "${args[@]}"
+  fi
 }
