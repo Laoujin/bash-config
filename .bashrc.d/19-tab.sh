@@ -157,3 +157,5 @@ _tab_complete() {
   fi
 }
 complete -F _tab_complete tab
+
+[ -n "$WT_SESSION" ] && [ -z "$TAB_PANE" ] && [ -z "$BASH_EXECUTION_STRING" ] && _tab_help

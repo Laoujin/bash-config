@@ -26,4 +26,4 @@ if [ "$role" = claude ]; then
     claude --agent "tab-$cc" -n "${app^}"
 fi
 
-exec bash -i
+TAB_PANE=1 exec bash -i

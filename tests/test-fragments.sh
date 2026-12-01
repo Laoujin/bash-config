@@ -226,6 +226,16 @@ done
 out=$(in_shell "$h" 'tab 2>&1')
 assert_contains "bare usage points at -h" "tab -h" "$out"
 
+# A new WT tab greets with the help; tab's own panes and `bash -c` stay quiet.
+wt_shell() {
+  env -i HOME="$h" TERM=dumb PATH=/usr/local/bin:/usr/bin:/bin WT_SESSION=x "$@" \
+    bash -i </dev/null 2>/dev/null
+}
+assert_contains "new WT tab shows tab help" "tab n2 truffle" "$(wt_shell)"
+assert_eq "tab pane skips tab help" "" "$(wt_shell TAB_PANE=1)"
+assert_eq "bash -c skips tab help"  "" "$(env -i HOME="$h" TERM=dumb PATH=/usr/bin:/bin WT_SESSION=x \
+  bash -i -c true </dev/null 2>/dev/null)"
+
 # _tab_resolve echoes the alias dir without moving the caller.
 out=$(in_shell "$h" "cd \"\$HOME\"; mkdir -p \"\$HOME/$tgt\"; d=\$(_tab_resolve truffle); printf 'd=%s pwd=%s' \"\$d\" \"\$PWD\"")
 assert_contains "_tab_resolve finds the dir"     "d=$h/$tgt" "$out"
