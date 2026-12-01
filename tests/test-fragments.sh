@@ -232,6 +232,9 @@ wt_shell() {
     bash -i </dev/null 2>/dev/null
 }
 assert_contains "new WT tab shows tab help" "tab n2 truffle" "$(wt_shell)"
+assert_eq "tab help only once a day" "" "$(wt_shell)"
+echo 1999-01-01 > "$h/.cache/tab-help-day"
+assert_contains "tab help again next day" "tab n2 truffle" "$(wt_shell)"
 assert_eq "tab pane skips tab help" "" "$(wt_shell TAB_PANE=1)"
 assert_eq "bash -c skips tab help"  "" "$(env -i HOME="$h" TERM=dumb PATH=/usr/bin:/bin WT_SESSION=x \
   bash -i -c true </dev/null 2>/dev/null)"

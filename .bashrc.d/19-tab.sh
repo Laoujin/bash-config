@@ -158,4 +158,11 @@ _tab_complete() {
 }
 complete -F _tab_complete tab
 
-[ -n "$WT_SESSION" ] && [ -z "$TAB_PANE" ] && [ -z "$BASH_EXECUTION_STRING" ] && _tab_help
+_tab_help_daily() {
+  local stamp="$HOME/.cache/tab-help-day" today
+  today=$(date +%F)
+  [ "$(cat "$stamp" 2>/dev/null)" = "$today" ] && return
+  mkdir -p "${stamp%/*}" && printf '%s\n' "$today" > "$stamp"
+  _tab_help
+}
+[ -n "$WT_SESSION" ] && [ -z "$TAB_PANE" ] && [ -z "$BASH_EXECUTION_STRING" ] && _tab_help_daily
