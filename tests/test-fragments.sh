@@ -217,6 +217,15 @@ out=$(in_shell "$h" 'tab __nope__ 2>&1; echo "rc=$?"')
 assert_contains "tab rejects unknown alias" "unknown alias '__nope__'" "$out"
 assert_contains "tab unknown returns 1"     "rc=1"                     "$out"
 
+for flag in -h --help; do
+  out=$(in_shell "$h" "tab $flag 2>/dev/null; echo \"rc=\$?\"")
+  assert_contains "tab $flag lists n<K>" "tab n2 truffle" "$out"
+  assert_contains "tab $flag lists t<K>" "tab t4 truffle" "$out"
+  assert_contains "tab $flag returns 0"  "rc=0"           "$out"
+done
+out=$(in_shell "$h" 'tab 2>&1')
+assert_contains "bare usage points at -h" "tab -h" "$out"
+
 # _tab_resolve echoes the alias dir without moving the caller.
 out=$(in_shell "$h" "cd \"\$HOME\"; mkdir -p \"\$HOME/$tgt\"; d=\$(_tab_resolve truffle); printf 'd=%s pwd=%s' \"\$d\" \"\$PWD\"")
 assert_contains "_tab_resolve finds the dir"     "d=$h/$tgt" "$out"

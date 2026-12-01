@@ -1,10 +1,3 @@
-# `tab [mode] <app>` -- jump to a cd-alias and brand the Windows Terminal tab.
-#   tab truffle       cd + colour + title in the current tab, then launch claude
-#   tab n2 truffle    new WINDOW: one tab split into 2 panes (claude + shell)
-#   tab t4 truffle    new TAB in this window, split 2x2 (3 claude + 1 shell)
-# n<K>/t<K>: K in 1..4; n = new window, t = new tab here. Panes run claude in
-# all but one shell. Colour per app via TAB_COLORS (else auto from the name);
-# each claude is themed to the same colour.
 
 declare -A TAB_COLORS=(
   [anvil]='#e05561'   [portal]='#e07b1a'  [pirateflix]='#c9a227' [hens]='#c6b813'
@@ -107,14 +100,29 @@ _tab_build() {
   [ "$k" -eq 4 ] && { printf ';\nfocus-pane\n-t\n0\n;\nsplit-pane\n-H\n-p\nUbuntu\n--title\n%s\n' "$(_title 3)"; _p 3; }
 }
 
+_tab_help() {
+  cat <<'EOF2'
+tab [mode] <app> -- jump to a cd-alias and brand the Windows Terminal tab.
+
+  tab truffle       cd + colour + title in the current tab, then launch claude
+  tab n2 truffle    new WINDOW: one tab split into 2 panes (claude + shell)
+  tab t4 truffle    new TAB in this window, split 2x2 (3 claude + 1 shell)
+
+  n<K>/t<K>: K in 1..4; n = new window, t = new tab here. Panes run claude in
+  all but one shell. Colour per app via TAB_COLORS (else auto from the name);
+  each claude is themed to the same colour.
+EOF2
+}
+
 tab() {
-  local mode app
+  local mode app usage='usage: tab [n|n1-4|t1-4] <app>  (tab -h for help)'
   case $1 in
+    -h|--help) _tab_help; return ;;
     n|n[1-4]|t[1-4]) mode=$1; app=$2 ;;
-    '') echo "usage: tab [n|n1-4|t1-4] <app>" >&2; return 2 ;;
+    '') echo "$usage" >&2; return 2 ;;
     *)  mode=bare; app=$1 ;;
   esac
-  [ -n "$app" ] || { echo "usage: tab [n|n1-4|t1-4] <app>" >&2; return 2; }
+  [ -n "$app" ] || { echo "$usage" >&2; return 2; }
 
   local dir color
   dir=$(_tab_resolve "$app") || { echo "tab: unknown alias '$app'" >&2; return 1; }
