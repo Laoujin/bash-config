@@ -7,3 +7,7 @@ export NVM_DIR="$HOME/.nvm"
 
 export NUGET_PACKAGES="$HOME/.nuget/packages"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+# Ubuntu's ruby installs gems into root-owned /var/lib/gems.
+export GEM_HOME="$HOME/.gem"
+prepend_path "$GEM_HOME/bin"

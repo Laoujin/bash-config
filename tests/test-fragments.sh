@@ -110,6 +110,8 @@ loc_pos=${path%%"$h"/.local/bin*}; loc_pos=${#loc_pos}
 
 assert_eq "NUGET_PACKAGES"        "$h/.nuget/packages" "$(in_shell "$h" 'printf %s "$NUGET_PACKAGES"')"
 assert_eq "telemetry optout"      "1"                  "$(in_shell "$h" 'printf %s "$DOTNET_CLI_TELEMETRY_OPTOUT"')"
+assert_eq "GEM_HOME"              "$h/.gem"            "$(in_shell "$h" 'printf %s "$GEM_HOME"')"
+assert_contains "GEM_HOME bin on PATH" "$h/.gem/bin"    "$(in_shell "$h" 'printf %s "$PATH"')"
 assert_eq "prepend_path survives" "function"           "$(in_shell "$h" 'printf %s "$(type -t prepend_path)"')"
 
 # Synology fragment must be inert on a non-Synology host.
