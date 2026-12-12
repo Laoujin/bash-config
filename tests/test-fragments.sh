@@ -203,6 +203,33 @@ fi
 rm -rf "$h"
 
 echo
+echo "== jekyll =="
+
+h=$(mkhome)
+mkdir -p "$h/.local/bin"
+printf '#!/bin/sh\necho "bundle $*"\n' > "$h/.local/bin/bundle"
+chmod +x "$h/.local/bin/bundle"
+
+assert_eq "bejs"     "bundle exec jekyll serve"                    "$(in_shell "$h" 'cd ~ && bejs')"
+assert_eq "bejsi"    "bundle exec jekyll serve --incremental"      "$(in_shell "$h" 'cd ~ && bejsi')"
+assert_eq "bejsd"    "bundle exec jekyll serve --drafts --incremental" "$(in_shell "$h" 'cd ~ && bejsd')"
+assert_eq "bejsdev"  "bundle exec jekyll serve --incremental --config _config_dev.yml" \
+  "$(in_shell "$h" 'cd ~ && bejsdev')"
+assert_eq "bejsddev" "bundle exec jekyll serve --drafts --incremental --config _config_dev.yml" \
+  "$(in_shell "$h" 'cd ~ && bejsddev')"
+assert_eq "bejs passes extra args" "bundle exec jekyll serve --port 4001" \
+  "$(in_shell "$h" 'cd ~ && bejs --port 4001')"
+
+if [ -d /mnt/c ]; then
+  assert_eq "bejs polls on /mnt" "bundle exec jekyll serve --force_polling" \
+    "$(in_shell "$h" 'cd /mnt/c && bejs')"
+else
+  skip "bejs polls on /mnt" "/mnt/c absent"
+fi
+
+rm -rf "$h"
+
+echo
 echo "== tab =="
 
 h=$(mkhome)

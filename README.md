@@ -42,7 +42,8 @@ Layout
 | `.bashrc.d/40-starship.sh`      | `eval $(starship init bash)`, skipped if starship isn't installed.                                                     |
 | `.bashrc.d/50-host-wsl.sh`      | WSL-only: `BROWSER=wslview`, `NODE_OPTIONS`. Self-detects via `/proc/version`.                                         |
 | `.bashrc.d/50-host-synology.sh` | Synology-only: Entware `/opt/bin` on PATH. Self-detects via `/etc/synoinfo.conf`.                                      |
-| `.bashrc.d/60-dev.sh`           | bun, nvm, `NUGET_PACKAGES`, .NET telemetry opt-out.                                                                    |
+| `.bashrc.d/60-dev.sh`           | bun, nvm, `GEM_HOME`, `NUGET_PACKAGES`, .NET telemetry opt-out.                                                        |
+| `.bashrc.d/61-jekyll.sh`        | `bejs`, `bejsi`, `bejsd`, `bejsdev`, `bejsddev`. Adds `--force_polling` under `/mnt`.                                  |
 | `.bashrc.d/99-local.sh`         | Optional, gitignored. Per-host secrets/overrides.                                                                      |
 | `starship.toml`                 | Prompt config. No nerd font required. Git segment comes from `git-prompt.sh`.                                          |
 | `git-prompt.sh`                 | posh-git branch + status. One `git status` call; emits its own colour.                                                 |
