@@ -1,7 +1,7 @@
 # inotify does not fire for Windows-side edits on a 9p mount.
 _bejs() {
   local poll=()
-  case "$PWD" in /mnt/*) poll=(--force_polling) ;; esac
+  case "$(pwd -P)" in /mnt/*) poll=(--force_polling) ;; esac
   bundle exec jekyll serve "$@" "${poll[@]}"
 }
 
