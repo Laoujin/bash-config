@@ -17,3 +17,6 @@ if [ -d "$HOME/.bashrc.d" ]; then
     [ -r "$f" ] && . "$f"
   done
 fi
+
+# Last, so the resumed claude gets the full environment.
+[ -f ~/.claude/session-restore/resume-pane.sh ] && . ~/.claude/session-restore/resume-pane.sh
